@@ -431,7 +431,7 @@ def render(window=None):
     # O HUD usa coordenadas logicas; funciona tambem com escala de tela do Windows.
     largura_ui, altura_ui = glfw.get_window_size(window) if window else (largura, altura)
     interface.desenhar(largura_ui, altura_ui, validacao, objeto_selecionado,
-                      lampada_ligada, luz_bancada, ajuda, agora)
+                      lampada_ligada, luz_bancada, ajuda, agora, camera.modo_primeira_pessoa)
 
 def main():
     if not glfw.init(): raise RuntimeError("Erro ao inicializar GLFW")

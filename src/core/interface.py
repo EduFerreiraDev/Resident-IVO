@@ -59,10 +59,26 @@ class Interface:
             self.quad(x + i * 8, y, 9, 18, cor,
                       (coluna/16, linha/6, (coluna+1)/16, (linha+1)/6))
 
-    def desenhar(self, largura, altura, validacao, selecionado, teto, bancada, ajuda, agora):
+    def desenhar(self, largura, altura, validacao, selecionado, teto, bancada, ajuda, agora, primeira_pessoa):
         if largura <= 0 or altura <= 0:
             return
         self.vertices = []
+
+        if primeira_pessoa:
+            # Mira central
+            centro_x = largura / 2
+            centro_y = altura / 2
+
+            cor_mira = (1.0, 1.0, 1.0, 0.9)
+
+            # Traço horizontal
+            self.quad(centro_x - 10, centro_y - 1, 7, 2, cor_mira)
+            self.quad(centro_x + 3, centro_y - 1, 7, 2, cor_mira)
+
+            # Traço vertical
+            self.quad(centro_x - 1, centro_y - 10, 2, 7, cor_mira)
+            self.quad(centro_x - 1, centro_y + 3, 2, 7, cor_mira)
+
         cor_verde = (0.32, 0.9, 0.64, 1)
         cor_alerta = (1, 0.69, 0.35, 1)
         self.quad(16, 16, 304, 324, (0.025, 0.055, 0.065, 0.94))

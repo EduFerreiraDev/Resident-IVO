@@ -148,10 +148,19 @@ def construir_laboratorio():
         instrucao='Bancada central, area dos tubos. Orientacao: 0 graus.'))
 
     def equipamento(identificador, nome, base, destino, formas, instrucao,
-                    orientacao=None, depende_de=None):
-        partes = [Cubo(tuple(base[i] + local[i] for i in range(3)), tamanho, cor)
-                  for local, tamanho, cor in formas]
+                orientacao=None, depende_de=None, colisivel=False):
+        partes = [
+            Cubo(
+                tuple(base[i] + local[i] for i in range(3)),
+                tamanho,
+                cor,
+                colisivel=colisivel
+            )
+            for local, tamanho, cor in formas
+        ]
+
         cubos.extend(partes)
+
         objetos_moveis.append(ObjetoMovel(
             partes, identificador=identificador, nome=nome, destino=destino,
             instrucao=instrucao, orientacao=orientacao, depende_de=depende_de))
@@ -189,7 +198,7 @@ def construir_laboratorio():
         ((0, 1.3, 0.36), (0.42, 0.45, 0.08), (0.25, 0.30, 0.28)),
         *(( (x, 0.4, z), (0.06, 0.4, 0.06), (0.34, 0.37, 0.38))
           for x in (-0.33, 0.33) for z in (-0.33, 0.33)),
-    ], 'Em frente a mesa do computador, voltada para a tela: 0 graus.', orientacao=0)
+    ], 'Em frente a mesa do computador, voltada para a tela: 0 graus.', orientacao=0, colisivel=True)
 
     equipamento('bequer', 'Bequer', (2.8, -2.4, 3.0), (1.35, -0.5, -0.25), [
         ((0, 0.04, 0), (0.24, 0.04, 0.24), (0.3, 0.65, 0.7)),
