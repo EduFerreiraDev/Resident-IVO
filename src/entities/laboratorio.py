@@ -116,7 +116,7 @@ def construir_laboratorio():
     frascos = [
         (0.3, (0.20, 0.65, 0.85)),
         (0.9, (0.25, 0.75, 0.45)),
-        (1.5, (0.85, 0.55, 0.20)),
+        (1.5, (0.85, 0.10, 0.10)),
     ]
 
     for numero, (x, cor) in enumerate(frascos, 1):

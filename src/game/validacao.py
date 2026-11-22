@@ -45,15 +45,18 @@ class Validacao:
         self.mensagem = 'Experimento em andamento. Aguarde a reacao no bequer.'
         return True
 
+    
     def atualizar(self, agora):
         if self.estado == 'executando':
             if not self.organizado:
                 self.estado = 'organizacao'
                 self.inicio = None
                 self.mensagem = 'Experimento cancelado: equipamento fora do lugar.'
+
             elif agora - self.inicio >= self.DURACAO:
-                self.estado = 'concluido'
-                self.mensagem = 'Experimento concluido! Laboratorio preparado com sucesso.'
+                self.estado = 'preparado'
+                self.mensagem = 'Ambiente preparado! Selecione dois frascos com E.'
+
 
     def progresso(self, agora):
         if self.inicio is None:

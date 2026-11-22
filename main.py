@@ -13,6 +13,7 @@ from src.game.validacao import Validacao
 from src.entities.laboratorio import construir_laboratorio, POSICAO_INTERRUPTOR, POSICAO_ALERTA
 from src.game.organizador import Organizador
 from src.entities.cubo import INDICES_ARESTAS
+from src.game.experimento import ExperimentoCores
 
 vertices = [
     (1, 1, 1), (-1, 1, 1), (-1, -1, 1), (1, -1, 1),
@@ -49,6 +50,7 @@ mouse_x_anterior, mouse_y_anterior = 0.0, 0.0
 organizador = None
 objeto_selecionado = None
 objeto_hover = None
+frascos_selecionados = []
 validacao = None
 interface = None
 mostrar_destinos = True
@@ -228,6 +230,73 @@ def key_callback(window, key, scancode, action, mods):
         if not camera.modo_primeira_pessoa:
             return
 
+        # Verificar qual objeto está na mira
+        largura, altura = glfw.get_window_size(window)
+
+        objeto_alvo = organizador.selecionar(
+            largura / 2,
+            altura / 2,
+            largura,
+            altura,
+            camera,
+            projecao,
+        )
+
+        if objeto_alvo is not None:
+            identificador = objeto_alvo.identificador
+
+            # Interacao com frascos e bequer
+            if identificador in ExperimentoCores.CORES_FRASCOS or identificador == 'bequer':
+
+                if validacao.estado != 'preparado':
+                    validacao.mensagem = 'Aguarde a preparacao do ambiente.'
+                    return
+
+                # Selecionar frascos
+                if identificador in ExperimentoCores.CORES_FRASCOS:
+
+                    if identificador in frascos_selecionados:
+                        validacao.mensagem = 'Esse frasco ja foi selecionado.'
+                        return
+
+                    if len(frascos_selecionados) < 2:
+                        frascos_selecionados.append(identificador)
+
+                        cor = ExperimentoCores.CORES_FRASCOS[identificador]
+
+                        validacao.mensagem = (
+                            f'Frasco {cor} selecionado! '
+                            f'({len(frascos_selecionados)}/2)'
+                        )
+
+                    return
+
+                # Selecionar o bequer e realizar a mistura
+                if identificador == 'bequer':
+
+                    if len(frascos_selecionados) < 2:
+                        validacao.mensagem = 'Selecione os dois frascos primeiro.'
+                        return
+
+                    cor_resultante = ExperimentoCores.misturar(
+                        frascos_selecionados[0],
+                        frascos_selecionados[1]
+                    )
+
+                    if cor_resultante is None:
+                        validacao.mensagem = 'Combinacao de cores invalida.'
+                        return
+
+                    bequer = validacao.por_id['bequer']
+                    bequer.partes[-1].cor = cor_resultante
+
+                    # Liberar os frascos para uma nova mistura
+                    frascos_selecionados.clear()
+
+                    validacao.mensagem = 'Mistura realizada! Selecione outros dois frascos.'
+
+                    return
+
         posicao_interruptor = glm.vec3(POSICAO_INTERRUPTOR)
 
         distancia = glm.distance(camera.fp_pos, posicao_interruptor)
@@ -365,11 +434,43 @@ def init():
                           colisao_ativa=False)) for o in validacao.obrigatorios]
 
 def render(window=None):
+    global objeto_hover
+
     largura, altura = glfw.get_framebuffer_size(window) if window else (1280, 800)
     if largura <= 0 or altura <= 0:
         return
     agora = glfw.get_time()
     validacao.atualizar(agora)
+
+    # Detectar objetos selecionaveis na mira em primeira pessoa
+    if camera.modo_primeira_pessoa and validacao.estado == 'preparado':
+        largura_ui, altura_ui = glfw.get_window_size(window)
+
+        alvo = organizador.selecionar(
+            largura_ui / 2,
+            altura_ui / 2,
+            largura_ui,
+            altura_ui,
+            camera,
+            projecao
+        )
+
+        if alvo is not None:
+            identificador = alvo.identificador
+
+            if (
+                identificador in ExperimentoCores.CORES_FRASCOS
+                or identificador == 'bequer'
+            ):
+                objeto_hover = alvo
+            else:
+                objeto_hover = None
+        else:
+            objeto_hover = None
+
+    elif camera.modo_primeira_pessoa:
+        objeto_hover = None
+
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
     glUseProgram(shaderId)
 
@@ -400,7 +501,7 @@ def render(window=None):
     for cubo in cubos:
         if getattr(cubo, 'ocultar_orbital', False) and not camera.modo_primeira_pessoa:
             continue
-        reagindo = cubo is bequer.partes[-1] and validacao.estado != 'organizacao'
+        reagindo = cubo is bequer.partes[-1] and validacao.estado == 'executando'
         if reagindo:
             progresso = validacao.progresso(agora)
             cubo.cor = (0.18 + 0.2 * progresso, 0.35 + 0.6 * progresso, 0.65 - 0.3 * progresso)
@@ -416,7 +517,12 @@ def render(window=None):
             marcador.cor = (0.15, 0.9, 0.45) if validacao.correto(objeto) else (0.9, 0.5, 0.12)
             marcador.desenhar(modelo_loc, cor_loc, total_indices)
 
-    destaque = objeto_selecionado or objeto_hover
+    destaque = (
+        objeto_hover
+        if camera.modo_primeira_pessoa
+        else objeto_selecionado or objeto_hover
+    )
+    
     if destaque is not None:
         glLineWidth(1.0)
         for parte in destaque.partes:
