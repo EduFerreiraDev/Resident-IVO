@@ -114,7 +114,7 @@ class Interface:
                       'Z/X: diminuir/aumentar escala',
                       'G: mostrar/ocultar destinos',
                       'L: luz do teto | B: luz bancada',
-                      'Enter: iniciar experimento',
+                      'F: luz da lanterna',
                       'WASD + mouse: explorar | Esc: sair']
             for i, linha in enumerate(linhas):
                 self.texto(largura-332, 26+i*20, linha, limite=39)

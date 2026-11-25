@@ -41,6 +41,8 @@ camera = Camera()
 
 #Estado da iluminação do teto
 lampada_ligada = False
+#Estado da iluminação do teto
+lanterna_ligada = True
 
 #Posicao lampada
 POSICAO_LAMPADA = (0.0, 2.25, 0.0)
@@ -183,7 +185,7 @@ def cursor_position_callback(window, xpos, ypos):
 def key_callback(window, key, scancode, action, mods):
     if action not in (glfw.PRESS, glfw.REPEAT): return
 
-    global lampada_ligada, luz_bancada, mostrar_destinos, ajuda
+    global lampada_ligada, lanterna_ligada, luz_bancada, mostrar_destinos, ajuda
     global arrastando_mouse, objeto_hover, objeto_selecionado
     if key == glfw.KEY_ESCAPE:
         glfw.set_window_should_close(window, True)
@@ -192,6 +194,9 @@ def key_callback(window, key, scancode, action, mods):
         if key == glfw.KEY_H:
             ajuda = not ajuda
             validacao.mensagem = '3 organizar | Arrastar mover | Q/R girar | Z/X escala | L/B luz | G destinos | Enter experimento'
+            return
+        if key == glfw.KEY_F:
+            lanterna_ligada = not lanterna_ligada
             return
         if key == glfw.KEY_G:
             mostrar_destinos = not mostrar_destinos
@@ -364,7 +369,7 @@ def init():
     global cubos, objetos_moveis, organizador
     global ebo_triangulos_id, ebo_arestas_id
     global camera_loc, direcao_loc, primeira_pessoa_loc, tempo_loc
-    global lampada_loc, posicao_lampada_loc
+    global lampada_loc, posicao_lampada_loc, lanterna_loc
     global validacao, interface, destinos
 
     glClearColor(0.035, 0.045, 0.06, 1.0)
@@ -421,6 +426,7 @@ def init():
     tempo_loc = glGetUniformLocation(shaderId, "tempo")
 
     lampada_loc = glGetUniformLocation(shaderId, "lampadaLigada")
+    lanterna_loc = glGetUniformLocation(shaderId, "lanternaLigada")
 
     posicao_lampada_loc = glGetUniformLocation(shaderId, "posicaoLampada")
 
@@ -481,6 +487,7 @@ def render(window=None):
     direcao = camera.direcao_fp() if camera.modo_primeira_pessoa else glm.normalize(camera.alvo - camera.pos)
     glUniform3f(direcao_loc, *direcao)
     glUniform1i(primeira_pessoa_loc, camera.modo_primeira_pessoa)
+    glUniform1i(lanterna_loc, lanterna_ligada)
     glUniform1f(tempo_loc, glfw.get_time())
 
     # Enviar estado da lâmpada para o Shader

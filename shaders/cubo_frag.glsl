@@ -6,6 +6,7 @@ uniform vec3 direcaoCamera;
 uniform bool primeiraPessoa;
 uniform float tempo;
 uniform bool lampadaLigada;
+uniform bool lanternaLigada;
 uniform vec3 posicaoLampada;
 uniform bool luzBancada;
 uniform float forcaExperimento;
@@ -118,7 +119,7 @@ void main()
 
     luz += vec3(1.0, 0.10, 0.07) * vermelho;
 
-    if (primeiraPessoa) {
+    if (primeiraPessoa && lanternaLigada) {
         vec3 paraPonto = posicaoMundo - posicaoCamera;
         float distancia = length(paraPonto);
         float cone = smoothstep(0.75, 0.92, dot(normalize(paraPonto), normalize(direcaoCamera)));
