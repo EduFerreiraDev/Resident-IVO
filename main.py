@@ -312,23 +312,8 @@ def key_callback(window, key, scancode, action, mods):
 
                     return
 
-        posicao_interruptor = glm.vec3(POSICAO_INTERRUPTOR)
-
-        distancia = glm.distance(camera.fp_pos, posicao_interruptor)
 
 
-        if distancia < 2.5:
-            lampada_ligada = not lampada_ligada
-
-            if lampada_ligada:
-                validacao.mensagem = 'Lampada do teto ligada.'
-            else:
-                validacao.mensagem = 'Lampada do teto desligada.'
-
-        else:
-            validacao.mensagem = 'Aproxime-se do interruptor ou use L para controlar a luz.'
-
-        return
 
     if key in (glfw.KEY_1, glfw.KEY_3):
         arrastando_mouse = False

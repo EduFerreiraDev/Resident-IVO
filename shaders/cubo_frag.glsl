@@ -1,6 +1,5 @@
 #version 330 core
 
-// Cor-base do objeto, enviada pelo programa Python.
 uniform vec3 corObjeto;
 uniform vec3 posicaoCamera;
 uniform vec3 direcaoCamera;
@@ -21,13 +20,13 @@ in vec3 posicaoMundo;
 
 out vec4 corFinal;
 
-// Gera um valor pseudoaleatório determinístico a partir de uma coordenada 2D.
+// Gera um valor aleatório determinístico a partir de uma coordenada 2D.
 float hashParede(vec2 p)
 {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 
-// Interpola valores pseudoaleatórios vizinhos para produzir ruído contínuo.
+// Interpola valores aleatórios vizinhos para produzir ruído contínuo.
 float ruidoParede(vec2 p)
 {
     vec2 i = floor(p);
@@ -45,41 +44,41 @@ float manchasParede(vec2 p)
 }
 
 // Gera proceduralmente a cor da parede, incluindo tinta, azulejos, umidade e ferrugem.
-vec3 materialParede(vec3 ponto, vec3 normal)
-{
-    // Coordenadas do mundo mantem o tamanho do revestimento entre paineis.
-    vec2 uv = abs(normal.x) > abs(normal.z) ? ponto.zy : ponto.xy;
-    uv.y += 2.4;
-    float irregular = manchasParede(uv * 1.6);
-    float poros = ruidoParede(uv * 65.0);
-    float descascado = smoothstep(0.60, 0.73, irregular);
-    vec3 tinta = vec3(0.74, 0.76, 0.69) * (0.88 + 0.15 * poros);
-    tinta = mix(tinta, vec3(0.40, 0.36, 0.28), descascado * 0.85);
-
-    // Azulejos de laboratorio na metade inferior, com rejunte escurecido.
-    float faixaAzulejo = 1.0 - smoothstep(2.05, 2.08, uv.y);
-    vec2 grade = uv / vec2(0.65, 0.45);
-    vec2 celula = fract(grade);
-    vec2 borda = min(celula, 1.0 - celula);
-    vec2 aa = max(fwidth(grade), vec2(0.002));
-    float interior = smoothstep(0.012, 0.012 + aa.x, borda.x)
-                   * smoothstep(0.018, 0.018 + aa.y, borda.y);
-    float variacao = hashParede(floor(grade));
-    vec3 azulejo = vec3(0.39, 0.54, 0.48) * (0.86 + 0.22 * variacao);
-    azulejo *= 0.86 + 0.20 * poros;
-    azulejo = mix(vec3(0.15, 0.19, 0.16), azulejo, interior);
-    tinta = mix(tinta, azulejo, faixaAzulejo);
-
-    // Umidade na base e escorridos verticais, sem animar a textura.
-    float umidade = (1.0 - smoothstep(0.08, 1.45, uv.y))
-                  * smoothstep(0.30, 0.72, manchasParede(vec2(uv.x * 1.4, uv.y * 0.6)));
-    float escorrido = smoothstep(0.54, 0.78,
-        manchasParede(vec2(uv.x * 8.0, uv.y * 0.28))) * 0.42;
-    tinta = mix(tinta, vec3(0.18, 0.22, 0.15), clamp(umidade * 0.8 + escorrido, 0.0, 0.8));
-    float ferrugem = smoothstep(0.66, 0.80, manchasParede(uv * vec2(3.0, 0.7) + 42.0));
-    tinta = mix(tinta, vec3(0.38, 0.24, 0.13), ferrugem * 0.55);
-    return tinta;
-}
+// vec3 materialParede(vec3 ponto, vec3 normal)
+// {
+//     // Coordenadas do mundo mantem o tamanho do revestimento entre paineis.
+//     vec2 uv = abs(normal.x) > abs(normal.z) ? ponto.zy : ponto.xy;
+//     uv.y += 2.4;
+//     float irregular = manchasParede(uv * 1.6);
+//     float poros = ruidoParede(uv * 65.0);
+//     float descascado = smoothstep(0.60, 0.73, irregular);
+//     vec3 tinta = vec3(0.74, 0.76, 0.69) * (0.88 + 0.15 * poros);
+//     tinta = mix(tinta, vec3(0.40, 0.36, 0.28), descascado * 0.85);
+// 
+//     // Azulejos de laboratorio na metade inferior, com rejunte escurecido.
+//     float faixaAzulejo = 1.0 - smoothstep(2.05, 2.08, uv.y);
+//     vec2 grade = uv / vec2(0.65, 0.45);
+//     vec2 celula = fract(grade);
+//     vec2 borda = min(celula, 1.0 - celula);
+//     vec2 aa = max(fwidth(grade), vec2(0.002));
+//     float interior = smoothstep(0.012, 0.012 + aa.x, borda.x)
+//                    * smoothstep(0.018, 0.018 + aa.y, borda.y);
+//     float variacao = hashParede(floor(grade));
+//     vec3 azulejo = vec3(0.39, 0.54, 0.48) * (0.86 + 0.22 * variacao);
+//     azulejo *= 0.86 + 0.20 * poros;
+//     azulejo = mix(vec3(0.15, 0.19, 0.16), azulejo, interior);
+//     tinta = mix(tinta, azulejo, faixaAzulejo);
+// 
+//     // Umidade na base e escorridos verticais, sem animar a textura.
+//     float umidade = (1.0 - smoothstep(0.08, 1.45, uv.y))
+//                   * smoothstep(0.30, 0.72, manchasParede(vec2(uv.x * 1.4, uv.y * 0.6)));
+//     float escorrido = smoothstep(0.54, 0.78,
+//         manchasParede(vec2(uv.x * 8.0, uv.y * 0.28))) * 0.42;
+//     tinta = mix(tinta, vec3(0.18, 0.22, 0.15), clamp(umidade * 0.8 + escorrido, 0.0, 0.8));
+//     float ferrugem = smoothstep(0.66, 0.80, manchasParede(uv * vec2(3.0, 0.7) + 42.0));
+//     tinta = mix(tinta, vec3(0.38, 0.24, 0.13), ferrugem * 0.55);
+//     return tinta;
+// }
 
 // Ponto de entrada do fragment shader; calcula a cor final de cada fragmento da superfície.
 void main()
@@ -158,7 +157,7 @@ void main()
     vec3 visao = normalize(posicaoCamera - posicaoMundo);
     float especular = pow(abs(dot(normal, normalize(luzFria + visao))), 32.0);
     // Escolhe a cor do material: textura procedural para paredes ou cor simples para os demais objetos.
-    vec3 albedo = paredeDesgastada ? materialParede(posicaoMundo, normal) : corObjeto;
+    vec3 albedo = corObjeto;
     float brilho = paredeDesgastada ? 0.04 : brilhoMaterial;
     vec3 cor = albedo * (luz + emissao) + vec3(0.65, 0.8, 0.85) * brilho * especular;
     // Calcula o efeito de neblina com base na distância entre câmera e superfície.
