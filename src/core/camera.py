@@ -2,6 +2,7 @@ import glm
 from src.game.colisao import resolver_movimento
 from src.entities.laboratorio import LIMITE_INTERIOR, MEIA_SALA
 
+# Representa a câmera e mantém os parâmetros dos modos orbital e primeira pessoa.
 class Camera:
     def __init__(self):
         self.modo_primeira_pessoa = False
@@ -21,6 +22,7 @@ class Camera:
         self.view_matrix = glm.mat4(1.0)
         self.atualizar_orbita()
 
+    # Constrói a matriz view com glm.lookAt, definindo posição, direção observada e vetor vertical.
     def atualizar_view(self):
         if self.modo_primeira_pessoa:
             direcao = self.direcao_fp()
@@ -28,6 +30,7 @@ class Camera:
         else:
             self.view_matrix = glm.lookAt(self.pos, self.alvo, glm.vec3(0.0, 1.0, 0.0))
 
+    # Calcula a posição da câmera orbital a partir de yaw, pitch e distância até o alvo.
     def atualizar_orbita(self):
         self.pitch = max(-85.0, min(85.0, self.pitch))
         yaw_rad = glm.radians(self.yaw)
@@ -41,6 +44,7 @@ class Camera:
         )
         self.atualizar_view()
 
+    # Converte os ângulos horizontais e verticais em um vetor unitário de direção.
     def direcao_fp(self):
         yaw_rad = glm.radians(self.fp_yaw)
         pitch_rad = glm.radians(self.fp_pitch)
@@ -50,6 +54,7 @@ class Camera:
             -glm.cos(yaw_rad) * glm.cos(pitch_rad)
         ))
 
+    # Lê WASD e move a câmera em primeira pessoa, respeitando colisões e limites internos da sala.
     def mover_fp(self, window, delta_tempo, glfw, objetos_colisao):
         if not self.modo_primeira_pessoa:
             return
@@ -67,6 +72,7 @@ class Camera:
         if glm.length(deslocamento) > 0.0:
             velocidade = 3.0
             deslocamento = glm.normalize(deslocamento) * velocidade * delta_tempo
+            # Aplica o deslocamento com o resolvedor de colisões antes de atualizar a posição da câmera.
             nova_pos = resolver_movimento(self.fp_pos, deslocamento, objetos_colisao)
             nova_pos.x = max(-LIMITE_INTERIOR, min(LIMITE_INTERIOR, nova_pos.x))
             nova_pos.z = max(-LIMITE_INTERIOR, min(LIMITE_INTERIOR, nova_pos.z))

@@ -3,12 +3,14 @@ import math
 import glm
 from OpenGL.GL import *
 
+# Lista os pares de vértices que formam as doze arestas do cubo, usados no contorno.
 INDICES_ARESTAS = [
     0, 1, 1, 2, 2, 3, 3, 0,
     4, 5, 5, 6, 6, 7, 7, 4,
     0, 4, 1, 5, 2, 6, 3, 7,
 ]
 
+# Representa um bloco 3D com posição, escala, cor, propriedades de colisão e transformação.
 class Cubo:
     def __init__(self, posicao, escala, cor, colisivel=False, colisao_ativa=True, apoio=False, parede=False):
         self.posicao = glm.vec3(*posicao)
@@ -22,6 +24,7 @@ class Cubo:
 
         self.atualizar_modelo()
 
+    # Monta a matriz de modelo aplicando translação, rotação em Y e escala.
     def atualizar_modelo(self):
         modelo = glm.mat4(1.0)
         modelo = glm.translate(modelo, self.posicao)
@@ -29,6 +32,7 @@ class Cubo:
         modelo = glm.scale(modelo, self.escala)
         self.modelo = modelo
 
+    # Calcula uma caixa delimitadora alinhada aos eixos, considerando a rotação do cubo.
     def limites(self):
         c = abs(math.cos(math.radians(self.rotacao)))
         s = abs(math.sin(math.radians(self.rotacao)))
@@ -37,6 +41,7 @@ class Cubo:
                             s * self.escala.x + c * self.escala.z)
         return self.posicao - extensao, self.posicao + extensao
 
+    # Envia matriz e cor ao shader e desenha as faces do cubo como triângulos.
     def desenhar(self, modelo_loc, cor_loc, total_indices):
         glUniformMatrix4fv(
             modelo_loc,
@@ -59,6 +64,7 @@ class Cubo:
             ctypes.c_void_p(0),
         )
 
+    # Desenha as arestas em branco com uma escala ligeiramente maior para destacar a seleção.
     def desenhar_contorno(
         self, modelo_loc, cor_loc, buffer_arestas, buffer_triangulos
     ):

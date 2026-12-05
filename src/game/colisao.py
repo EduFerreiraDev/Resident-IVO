@@ -1,6 +1,7 @@
 import glm
 
 
+# Resolve o movimento em um eixo por vez, impedindo que a posição atravesse caixas colidíveis.
 def _resolver_eixo(posicao, eixo, eixo_fixo, deslocamento, objetos, raio):
     atual = getattr(posicao, eixo)
     candidato = atual + deslocamento
@@ -25,6 +26,7 @@ def _resolver_eixo(posicao, eixo, eixo_fixo, deslocamento, objetos, raio):
     return candidato
 
 
+# Combina a resolução dos eixos X e Z e aplica o deslocamento vertical.
 def resolver_movimento(posicao, deslocamento, objetos, raio=0.25):
     nova_posicao = glm.vec3(posicao)
 

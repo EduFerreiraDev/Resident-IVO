@@ -2,6 +2,7 @@ import glm
 from src.entities.laboratorio import LIMITE_INTERIOR
 
 
+# Gerencia seleção por mouse, arraste, encaixe nos destinos, transformações e colisões dos equipamentos.
 class Organizador:
     def __init__(self, objetos_moveis, cubos):
         self.objetos_moveis = objetos_moveis
@@ -15,13 +16,16 @@ class Organizador:
         self.deslocamento_cursor_x = 0.0
         self.deslocamento_cursor_z = 0.0
 
+    # Converte a posição do mouse em um raio 3D e encontra o primeiro equipamento atingido.
     def selecionar(self, cursor_x, cursor_y, largura, altura, camera, projecao):
         if largura <= 0 or altura <= 0:
             return None
 
+        # Converte coordenadas de pixel da janela para coordenadas normalizadas de dispositivo (NDC).
         x_ndc = 2.0 * cursor_x / largura - 1.0
         y_ndc = 1.0 - 2.0 * cursor_y / altura
 
+        # Inverte projeção × visão para reconstruir pontos 3D a partir da posição 2D do cursor.
         inversa = glm.inverse(projecao * camera.view_matrix)
 
         ponto_perto = inversa * glm.vec4(x_ndc, y_ndc, -1.0, 1.0)
@@ -52,6 +56,7 @@ class Organizador:
                     objeto_selecionado = objeto
 
         return objeto_selecionado
+    # Calcula o ponto do cenário sob o cursor e guarda o deslocamento entre cursor e centro do objeto.
     def iniciar_arraste(
         self, objeto, cursor_x, cursor_y, largura, altura, camera, projecao
     ):
@@ -80,6 +85,7 @@ class Organizador:
 
         return True
 
+    # Atualiza continuamente a posição do objeto, considerando superfícies de apoio, destinos e colisões.
     def atualizar_arraste(
         self, cursor_x, cursor_y, largura, altura, camera, projecao
     ):
@@ -102,6 +108,7 @@ class Organizador:
         meia_profundidade = (z_max - z_min) / 2.0
 
         # Projetar no apoio visivel sob o cursor, em vez de sempre usar o piso.
+        # Armazena interseções do raio do mouse com superfícies que podem apoiar o objeto.
         candidatos = []
         for superficie in self.superficies:
             alto = superficie.posicao.y + superficie.escala.y
@@ -131,6 +138,7 @@ class Organizador:
         novo_z_min = centro_z - meia_profundidade
         novo_z_max = centro_z + meia_profundidade
 
+        # Identifica quais superfícies sustentam completamente a projeção horizontal do equipamento.
         apoios = [c for c in self.superficies
                   if novo_x_min >= c.posicao.x - c.escala.x
                   and novo_x_max <= c.posicao.x + c.escala.x
@@ -164,6 +172,7 @@ class Organizador:
             altura_base - y_min,
             centro_z - centro_atual_z,
         )
+        # Move o objeto somente até o limite permitido pelas colisões.
         deslocamento_aplicado = self._mover_com_colisao(
             self.objeto_arrastado,
             deslocamento,
@@ -174,6 +183,7 @@ class Organizador:
             for objeto in self.objetos_sobre_mesa:
                 objeto.mover_por(deslocamento_aplicado)
 
+    # Finaliza o arraste e, quando o objeto está próximo, tenta encaixá-lo exatamente no destino.
     def encerrar_arraste(self):
         objeto = self.objeto_arrastado
         self.objeto_arrastado = None
@@ -186,6 +196,7 @@ class Organizador:
                     objeto.posicionar_base(anterior)
         return objeto
 
+    # Verifica se o equipamento de que outro depende já foi corretamente posicionado e orientado.
     def _dependencia_pronta(self, objeto):
         if not objeto.depende_de:
             return True
@@ -193,6 +204,7 @@ class Organizador:
         erro = abs((suporte.angulo - (suporte.orientacao or 0) + 180) % 360 - 180)
         return glm.length(suporte.base - suporte.destino) < 0.08 and erro <= 20
 
+    # Testa se o volume do objeto cabe dentro da sala e não se sobrepõe a outros objetos.
     def _pode_ocupar(self, objeto):
         minimo, maximo = objeto.limites()
         if (minimo.x < -LIMITE_INTERIOR or maximo.x > LIMITE_INTERIOR
@@ -209,6 +221,7 @@ class Organizador:
                     return False
         return True
 
+    # Aplica rotação e escala; se houver colisão ou saída dos limites, restaura a transformação anterior.
     def transformar(self, objeto, graus=0, fator=1):
         if objeto is None or objeto.eh_mesa:
             return False
@@ -222,6 +235,7 @@ class Organizador:
         objeto._transformar(base)
         return False
 
+    # Calcula o deslocamento permitido em cada eixo para evitar atravessar objetos sólidos.
     def _mover_com_colisao(
         self, objeto, deslocamento, permitir_apoiar_na_mesa
     ):
@@ -281,6 +295,7 @@ class Organizador:
 
         return aplicado
 
+    # Identifica equipamentos apoiados no tampo para que acompanhem a mesa quando ela for movida.
     def _encontrar_objetos_sobre_mesa(self):
         tampo = self.mesa.tampo
         topo = tampo.posicao.y + tampo.escala.y
@@ -311,6 +326,7 @@ class Organizador:
         return objetos_apoiados
 
     @staticmethod
+    # Reconstrói a origem e a direção de um raio 3D que parte da câmera e passa pelo cursor.
     def _obter_raio(
         cursor_x, cursor_y, largura, altura, camera, projecao
     ):
@@ -326,6 +342,7 @@ class Organizador:
         return origem, direcao
 
     @staticmethod   
+    # Calcula onde o raio encontra um plano horizontal de determinada altura.
     def _interseccao_plano(raio, altura_plano):
         origem, direcao = raio
 
@@ -344,6 +361,7 @@ class Organizador:
         return minimo.x, maximo.x, minimo.y, minimo.z, maximo.z
 
     @staticmethod
+    # Testa a interseção entre um raio e uma caixa alinhada aos eixos usando intervalos por eixo.
     def _interseccao_caixa(origem, direcao, minimo, maximo):
         distancia_perto = 0.0
         distancia_longe = float("inf")

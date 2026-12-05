@@ -1,10 +1,12 @@
 #version 330 core
 
+// Cor-base do objeto, enviada pelo programa Python.
 uniform vec3 corObjeto;
 uniform vec3 posicaoCamera;
 uniform vec3 direcaoCamera;
 uniform bool primeiraPessoa;
 uniform float tempo;
+// Informa ao shader se a lâmpada do teto está ligada.
 uniform bool lampadaLigada;
 uniform bool lanternaLigada;
 uniform vec3 posicaoLampada;
@@ -19,11 +21,13 @@ in vec3 posicaoMundo;
 
 out vec4 corFinal;
 
+// Gera um valor pseudoaleatório determinístico a partir de uma coordenada 2D.
 float hashParede(vec2 p)
 {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 
+// Interpola valores pseudoaleatórios vizinhos para produzir ruído contínuo.
 float ruidoParede(vec2 p)
 {
     vec2 i = floor(p);
@@ -33,12 +37,14 @@ float ruidoParede(vec2 p)
                mix(hashParede(i + vec2(0, 1)), hashParede(i + vec2(1, 1)), f.x), f.y);
 }
 
+// Combina ruídos em escalas diferentes para criar manchas com aparência menos regular.
 float manchasParede(vec2 p)
 {
     return 0.57 * ruidoParede(p) + 0.28 * ruidoParede(p * 2.13 + 7.7)
          + 0.15 * ruidoParede(p * 4.27 + 19.3);
 }
 
+// Gera proceduralmente a cor da parede, incluindo tinta, azulejos, umidade e ferrugem.
 vec3 materialParede(vec3 ponto, vec3 normal)
 {
     // Coordenadas do mundo mantem o tamanho do revestimento entre paineis.
@@ -75,10 +81,13 @@ vec3 materialParede(vec3 ponto, vec3 normal)
     return tinta;
 }
 
+// Ponto de entrada do fragment shader; calcula a cor final de cada fragmento da superfície.
 void main()
 {
+    // Estima a normal da superfície a partir das derivadas da posição no mundo; ela orienta os cálculos de luz.
     vec3 normal = normalize(cross(dFdx(posicaoMundo), dFdy(posicaoMundo)));
     vec3 luzFria = normalize(vec3(-0.45, 0.85, 0.35));
+    // Calcula a intensidade da iluminação difusa pelo produto escalar entre normal e direção da luz.
     float difusa = abs(dot(normal, luzFria));
     float iluminacao = 0.18 + 0.38 * difusa;
 
@@ -86,17 +95,21 @@ void main()
     vec3 alerta = posicaoAlerta;
     float distanciaAlerta = length(posicaoMundo - alerta);
     float pulso = 0.75 + 0.25 * sin(tempo * 3.0);
+    // Calcula a intensidade da luz vermelha de emergência, que varia com o tempo e a distância.
     float vermelho = pulso * 2.0 / (1.0 + distanciaAlerta * distanciaAlerta * 0.18);
 
     vec3 luz = vec3(0.72, 0.85, 1.0) * iluminacao;
 
     //Iluminação da lampada do teto
+    // Executa os cálculos da lâmpada do teto somente quando o interruptor está ligado.
     if(lampadaLigada) {
 
         //oscilação da lampada
+        // Combina ondas senoidais para simular pequenas oscilações da lâmpada.
         float piscada = 0.85 + 0.15 * sin(tempo * 8.0) + 0.10 * sin(tempo * 17.0);
         
         //apagões ocasionais
+        // Cria um fator binário que simula apagões momentâneos.
         float falha = step(
             0.18,
             sin(tempo * 5.0) * sin(tempo * 11.0)
@@ -108,6 +121,7 @@ void main()
         float distanciaLampada = length(posicaoMundo - posicaoLampada);
 
         //A luza perde intensidade com a distância
+        // Reduz a contribuição da lâmpada conforme aumenta a distância até o ponto iluminado.
         float atenuacao = 1.0 / (1.0 + 0.18 * distanciaLampada + 0.12 * distanciaLampada * distanciaLampada);
 
         //cor amarelada da lâmpada
@@ -119,15 +133,18 @@ void main()
 
     luz += vec3(1.0, 0.10, 0.07) * vermelho;
 
+    // Ativa o cone de iluminação da lanterna apenas durante a exploração em primeira pessoa.
     if (primeiraPessoa && lanternaLigada) {
         vec3 paraPonto = posicaoMundo - posicaoCamera;
         float distancia = length(paraPonto);
+        // Define a abertura suave do cone de luz da lanterna, comparando direção da câmera e direção do ponto.
         float cone = smoothstep(0.75, 0.92, dot(normalize(paraPonto), normalize(direcaoCamera)));
         float lanterna = cone * 2.2 / (1.0 + distancia * distancia * 0.045);
         luz += vec3(0.85, 0.90, 1.0) * lanterna;
     }
 
     // Luz de tarefa dirigida sobre a bancada central.
+    // Aplica a iluminação direcionada da bancada quando ela está habilitada.
     if (luzBancada) {
         vec3 origem = vec3(0.0, 2.15, -1.0);
         vec3 raio = posicaoMundo - origem;
@@ -140,10 +157,13 @@ void main()
            * (1.1 + 0.25 * sin(tempo * 6.0)) / (1.0 + dot(reacao,reacao));
     vec3 visao = normalize(posicaoCamera - posicaoMundo);
     float especular = pow(abs(dot(normal, normalize(luzFria + visao))), 32.0);
+    // Escolhe a cor do material: textura procedural para paredes ou cor simples para os demais objetos.
     vec3 albedo = paredeDesgastada ? materialParede(posicaoMundo, normal) : corObjeto;
     float brilho = paredeDesgastada ? 0.04 : brilhoMaterial;
     vec3 cor = albedo * (luz + emissao) + vec3(0.65, 0.8, 0.85) * brilho * especular;
+    // Calcula o efeito de neblina com base na distância entre câmera e superfície.
     float neblina = 1.0 - exp(-0.007 * pow(length(posicaoMundo - posicaoCamera), 2.0));
     cor = mix(cor, vec3(0.035, 0.045, 0.06), clamp(neblina, 0.0, 0.65));
+    // Entrega a cor RGBA final que será exibida no pixel.
     corFinal = vec4(cor, 1.0);
 }

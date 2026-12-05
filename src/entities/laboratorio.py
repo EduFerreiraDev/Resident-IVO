@@ -6,6 +6,7 @@ LIMITE_INTERIOR = MEIA_SALA - 0.5
 POSICAO_INTERRUPTOR = (MEIA_SALA - 0.28, -0.4, -1.15)
 POSICAO_ALERTA = (MEIA_SALA - 0.25, 1.75, -2.5)
 
+# Cria a sala, bancadas, prateleiras, equipamentos fixos e objetos que o jogador deve organizar.
 def construir_laboratorio():
     cubos = []
     objetos_moveis = []
@@ -146,6 +147,7 @@ def construir_laboratorio():
         destino=(0.65, -0.5, -1.35), orientacao=0,
         instrucao='Bancada central, area dos tubos. Orientacao: 0 graus.'))
 
+    # Função auxiliar que monta um equipamento composto por vários cubos e registra seu destino e instruções.
     def equipamento(identificador, nome, base, destino, formas, instrucao,
                 orientacao=None, depende_de=None, colisivel=False):
         partes = [
@@ -164,6 +166,7 @@ def construir_laboratorio():
             partes, identificador=identificador, nome=nome, destino=destino,
             instrucao=instrucao, orientacao=orientacao, depende_de=depende_de))
 
+    # Cria os três tubos de ensaio, cada um com posição inicial e destino próprio.
     for numero in range(1, 4):
         equipamento(f'tubo_{numero}', f'Tubo de ensaio {numero}',
                     (-2.0 + numero * 0.45, -2.4, 2.8),
@@ -217,4 +220,5 @@ def construir_laboratorio():
         cubo.ocultar_orbital = True
         cubos.append(cubo)
 
+    # Entrega ao restante do jogo a geometria completa e a lista de equipamentos móveis.
     return cubos, objetos_moveis

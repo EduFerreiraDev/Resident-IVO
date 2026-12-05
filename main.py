@@ -15,17 +15,21 @@ from src.game.organizador import Organizador
 from src.entities.cubo import INDICES_ARESTAS
 from src.game.experimento import ExperimentoCores
 
+# Define os oito vértices do cubo unitário, usados como geometria-base de todos os objetos 3D.
 vertices = [
     (1, 1, 1), (-1, 1, 1), (-1, -1, 1), (1, -1, 1),
     (1, 1, -1), (-1, 1, -1), (-1, -1, -1), (1, -1, -1)
 ]
+# Cada trio de índices forma um triângulo; dois triângulos formam cada face do cubo.
 indices = [
     (0, 1, 2), (0, 2, 3), (4, 5, 6), (4, 6, 7),
     (0, 1, 5), (0, 5, 4), (2, 3, 7), (2, 7, 6),
     (1, 2, 6), (1, 6, 5), (0, 3, 7), (0, 7, 4)
 ]
 
+# Converte os vértices para o formato numérico float32 esperado pelo OpenGL.
 vertices_array = np.array(vertices, dtype=np.float32)
+# Achata a lista de triângulos em uma sequência de índices para o buffer de elementos.
 indices_array = np.array(indices, dtype=np.uint8).flatten()
 total_indices = indices_array.size
 
@@ -60,6 +64,7 @@ ajuda = True
 luz_bancada = True
 destinos = []
 
+# Alterna entre cursor livre (interface/organização) e cursor capturado (exploração em primeira pessoa).
 def configurar_cursor(window, modo_primeira_pessoa):
     global mouse_x_anterior, mouse_y_anterior
 
@@ -71,6 +76,7 @@ def configurar_cursor(window, modo_primeira_pessoa):
     glfw.set_input_mode(window, glfw.CURSOR, modo_cursor)
     mouse_x_anterior, mouse_y_anterior = glfw.get_cursor_pos(window)
 
+# Trata o clique esquerdo: seleciona e inicia o arraste de equipamentos, ou finaliza o arraste ao soltar.
 def mouse_button_callback(window, button, action, mods):
     global arrastando_mouse, mouse_x_anterior, mouse_y_anterior
     global objeto_selecionado, objeto_hover
@@ -138,6 +144,7 @@ def mouse_button_callback(window, button, action, mods):
         else:
             objeto_hover = None
 
+# Atualiza a câmera com o movimento do mouse ou reposiciona o objeto que está sendo arrastado.
 def cursor_position_callback(window, xpos, ypos):
     global mouse_x_anterior, mouse_y_anterior, objeto_hover
     diferenca_x = xpos - mouse_x_anterior
@@ -182,6 +189,7 @@ def cursor_position_callback(window, xpos, ypos):
     camera.pitch -= diferenca_y * sensibilidade
     camera.atualizar_orbita()
 
+# Centraliza os comandos do teclado: modos de câmera, iluminação, transformações e interação com o experimento.
 def key_callback(window, key, scancode, action, mods):
     if action not in (glfw.PRESS, glfw.REPEAT): return
 
@@ -238,6 +246,7 @@ def key_callback(window, key, scancode, action, mods):
         # Verificar qual objeto está na mira
         largura, altura = glfw.get_window_size(window)
 
+        # Faz uma seleção usando o centro da tela, que funciona como mira no modo de primeira pessoa.
         objeto_alvo = organizador.selecionar(
             largura / 2,
             altura / 2,
@@ -283,6 +292,7 @@ def key_callback(window, key, scancode, action, mods):
                         validacao.mensagem = 'Selecione os dois frascos primeiro.'
                         return
 
+                    # Calcula a cor da mistura a partir dos dois frascos escolhidos.
                     cor_resultante = ExperimentoCores.misturar(
                         frascos_selecionados[0],
                         frascos_selecionados[1]
@@ -351,12 +361,14 @@ def key_callback(window, key, scancode, action, mods):
         camera.alvo += movimentos[key]
         camera.atualizar_view()
 
+# Controla o zoom da câmera orbital pela roda do mouse.
 def scroll_callback(window, xoffset, yoffset):
     if camera.modo_primeira_pessoa or yoffset == 0: return
     fator = 0.9 if yoffset > 0 else 1.1
     camera.distancia = max(3.0, min(30.0, camera.distancia * fator))
     camera.atualizar_orbita()
 
+# Recalcula a matriz de projeção perspectiva quando a janela muda de tamanho ou de modo.
 def atualizar_projecao(largura, altura):
     global projecao
     if altura == 0: return
@@ -364,6 +376,7 @@ def atualizar_projecao(largura, altura):
     projecao = glm.perspective(glm.radians(fov), largura / altura, 0.1, 100.0)
     glViewport(0, 0, largura, altura)
 
+# Inicializa os recursos gráficos: buffers, shaders, uniformes e objetos do laboratório.
 def init():
     global vaoId, shaderId, modelo_loc, visualizacao_loc, projecao_loc, cor_loc
     global cubos, objetos_moveis, organizador
@@ -380,7 +393,9 @@ def init():
 
     vboId = glGenBuffers(1)
     glBindBuffer(GL_ARRAY_BUFFER, vboId)
+    # Envia os dados dos vértices para a memória da GPU.
     glBufferData(GL_ARRAY_BUFFER, vertices_array.nbytes, vertices_array, GL_STATIC_DRAW)
+    # Descreve ao OpenGL como interpretar cada posição de vértice no buffer.
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * 4, ctypes.c_void_p(0))
     glEnableVertexAttribArray(0)
 
@@ -412,10 +427,14 @@ def init():
     with open(root_dir / "shaders/cubo_vert.glsl", "r", encoding="utf-8") as f: vs_src = f.read()
     with open(root_dir / "shaders/cubo_frag.glsl", "r", encoding="utf-8") as f: fs_src = f.read()
 
+    # Compila o vertex shader, responsável por transformar as posições dos vértices.
     vsId = gls.compileShader(vs_src, GL_VERTEX_SHADER)
+    # Compila o fragment shader, responsável pela cor, materiais e iluminação de cada fragmento.
     fsId = gls.compileShader(fs_src, GL_FRAGMENT_SHADER)
+    # Liga os dois shaders em um programa executável pela GPU.
     shaderId = gls.compileProgram(vsId, fsId)
 
+    # Obtém o endereço das variáveis uniformes para enviar matrizes, cores e estados do Python ao shader.
     modelo_loc = glGetUniformLocation(shaderId, "modelo")
     visualizacao_loc = glGetUniformLocation(shaderId, "visualizacao")
     projecao_loc = glGetUniformLocation(shaderId, "projecao")
@@ -430,6 +449,7 @@ def init():
 
     posicao_lampada_loc = glGetUniformLocation(shaderId, "posicaoLampada")
 
+    # Monta a geometria da sala e os equipamentos que podem ser organizados.
     cubos, objetos_moveis = construir_laboratorio()
     organizador = Organizador(objetos_moveis, cubos)
     validacao = Validacao(objetos_moveis)
@@ -439,6 +459,7 @@ def init():
                            0.12 if o.depende_de else 0.3), (0.9, 0.55, 0.15),
                           colisao_ativa=False)) for o in validacao.obrigatorios]
 
+# Executa um quadro: atualiza o estado do jogo, envia dados ao shader e desenha a cena e a interface.
 def render(window=None):
     global objeto_hover
 
@@ -477,10 +498,13 @@ def render(window=None):
     elif camera.modo_primeira_pessoa:
         objeto_hover = None
 
+    # Limpa o quadro anterior e o buffer de profundidade antes de desenhar a nova imagem.
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
     glUseProgram(shaderId)
 
+    # Envia a matriz de câmera (view) para transformar coordenadas do mundo em coordenadas de visão.
     glUniformMatrix4fv(visualizacao_loc, 1, GL_FALSE, glm.value_ptr(camera.view_matrix))
+    # Envia a projeção perspectiva, que dá a aparência de profundidade à cena.
     glUniformMatrix4fv(projecao_loc, 1, GL_FALSE, glm.value_ptr(projecao))
     posicao_camera = camera.fp_pos if camera.modo_primeira_pessoa else camera.pos
     glUniform3f(camera_loc, *posicao_camera)
@@ -505,6 +529,7 @@ def render(window=None):
     parede_loc = glGetUniformLocation(shaderId, 'paredeDesgastada')
     bequer = validacao.por_id['bequer']
     glBindVertexArray(vaoId)
+    # Percorre todos os blocos que compõem o cenário e desenha cada um com seus parâmetros.
     for cubo in cubos:
         if getattr(cubo, 'ocultar_orbital', False) and not camera.modo_primeira_pessoa:
             continue
@@ -515,6 +540,7 @@ def render(window=None):
         glUniform1f(emissao_loc, 0.8 if reagindo else 0.0)
         glUniform1f(brilho_loc, 0.7 if cubo in bequer.partes else 0.2)
         glUniform1i(parede_loc, cubo.parede)
+        # Envia a transformação e a cor do cubo e solicita seu desenho com triângulos.
         cubo.desenhar(modelo_loc, cor_loc, total_indices)
     glUniform1i(parede_loc, False)
     glUniform1f(brilho_loc, 0)
@@ -546,6 +572,7 @@ def render(window=None):
     interface.desenhar(largura_ui, altura_ui, validacao, objeto_selecionado,
                       lampada_ligada, luz_bancada, ajuda, agora, camera.modo_primeira_pessoa)
 
+# É o ponto de entrada: cria a janela OpenGL, registra eventos e mantém o loop principal do jogo.
 def main():
     if not glfw.init(): raise RuntimeError("Erro ao inicializar GLFW")
     glfw.window_hint(glfw.CONTEXT_VERSION_MAJOR, 3)
@@ -570,14 +597,17 @@ def main():
     atualizar_projecao(*glfw.get_framebuffer_size(window))
 
     ultimo_tempo = glfw.get_time()
+    # Loop principal do jogo; continua processando eventos, atualizando e renderizando até fechar a janela.
     while not glfw.window_should_close(window):
         glfw.poll_events()
         agora = glfw.get_time()
+        # Calcula o tempo entre quadros para que a movimentação não dependa da taxa de FPS.
         delta_tempo = agora - ultimo_tempo
         ultimo_tempo = agora
 
         camera.mover_fp(window, delta_tempo, glfw, cubos)
         render(window)
+        # Apresenta na tela o quadro que acabou de ser renderizado.
         glfw.swap_buffers(window)
 
     interface.fechar()
