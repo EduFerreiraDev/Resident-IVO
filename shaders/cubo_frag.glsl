@@ -15,6 +15,8 @@ uniform float emissao;
 uniform float brilhoMaterial;
 uniform bool paredeDesgastada;
 uniform vec3 posicaoAlerta;
+// Imagem da parede desgastada (assets/texturas/parede.ppm).
+uniform sampler2D texturaParede;
 
 in vec3 posicaoMundo;
 
@@ -158,6 +160,13 @@ void main()
     float especular = pow(abs(dot(normal, normalize(luzFria + visao))), 32.0);
     // Escolhe a cor do material: textura procedural para paredes ou cor simples para os demais objetos.
     vec3 albedo = corObjeto;
+    if (paredeDesgastada) {
+        // Projeção planar em coordenadas do mundo: escolhe o plano conforme a normal da parede.
+        vec2 uv = abs(normal.x) > abs(normal.z) ? posicaoMundo.zy : posicaoMundo.xy;
+        // Cada repetição da imagem cobre 5 x 5 unidades; o topo da imagem fica no alto da parede.
+        uv = vec2(uv.x / 5.0, (uv.y + 2.5) / 5.0);
+        albedo = texture(texturaParede, uv).rgb;
+    }
     float brilho = paredeDesgastada ? 0.04 : brilhoMaterial;
     vec3 cor = albedo * (luz + emissao) + vec3(0.65, 0.8, 0.85) * brilho * especular;
     // Calcula o efeito de neblina com base na distância entre câmera e superfície.

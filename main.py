@@ -362,6 +362,41 @@ def atualizar_projecao(largura, altura):
     glViewport(0, 0, largura, altura)
 
 # Inicializa os recursos gráficos: buffers, shaders, uniformes e objetos do laboratório.
+def carregar_textura_parede(caminho):
+    # Lê um arquivo PPM (P6) sem dependências extras: cabeçalho em texto e pixels RGB.
+    dados = Path(caminho).read_bytes()
+    campos, pos = [], 0
+    while len(campos) < 4:
+        while dados[pos:pos + 1].isspace():
+            pos += 1
+        if dados[pos:pos + 1] == b'#':
+            pos = dados.index(b'\n', pos)
+            continue
+        fim = pos
+        while not dados[fim:fim + 1].isspace():
+            fim += 1
+        campos.append(dados[pos:fim])
+        pos = fim
+    largura, altura = int(campos[1]), int(campos[2])
+    pixels = np.frombuffer(dados, np.uint8, largura * altura * 3, pos + 1)
+    # Inverte as linhas, pois o OpenGL espera a origem no canto inferior esquerdo.
+    pixels = np.ascontiguousarray(pixels.reshape(altura, largura, 3)[::-1])
+
+    textura = glGenTextures(1)
+    # Usa a unidade 1 para não conflitar com a textura da fonte da interface (unidade 0).
+    glActiveTexture(GL_TEXTURE1)
+    glBindTexture(GL_TEXTURE_2D, textura)
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, largura, altura, 0, GL_RGB, GL_UNSIGNED_BYTE, pixels)
+    glGenerateMipmap(GL_TEXTURE_2D)
+    glActiveTexture(GL_TEXTURE0)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+    return textura
+
+
 def init():
     global vaoId, shaderId, modelo_loc, visualizacao_loc, projecao_loc, cor_loc
     global cubos, objetos_moveis, organizador
@@ -418,6 +453,13 @@ def init():
     fsId = gls.compileShader(fs_src, GL_FRAGMENT_SHADER)
     # Liga os dois shaders em um programa executável pela GPU.
     shaderId = gls.compileProgram(vsId, fsId)
+
+    # Carrega a textura da parede (PPM binário) e a envia para a unidade de textura 0.
+    global textura_parede_id
+    textura_parede_id = carregar_textura_parede(root_dir / "assets/texturas/parede.ppm")
+    glUseProgram(shaderId)
+    glUniform1i(glGetUniformLocation(shaderId, "texturaParede"), 1)
+    glUseProgram(0)
 
     # Obtém o endereço das variáveis uniformes para enviar matrizes, cores e estados do Python ao shader.
     modelo_loc = glGetUniformLocation(shaderId, "modelo")
@@ -513,6 +555,10 @@ def render(window=None):
     brilho_loc = glGetUniformLocation(shaderId, 'brilhoMaterial')
     parede_loc = glGetUniformLocation(shaderId, 'paredeDesgastada')
     bequer = validacao.por_id['bequer']
+    # Garante que a textura da parede esteja ligada à unidade 1 a cada quadro.
+    glActiveTexture(GL_TEXTURE1)
+    glBindTexture(GL_TEXTURE_2D, textura_parede_id)
+    glActiveTexture(GL_TEXTURE0)
     glBindVertexArray(vaoId)
     # Percorre todos os blocos que compõem o cenário e desenha cada um com seus parâmetros.
     for cubo in cubos:
